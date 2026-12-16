@@ -1,6 +1,14 @@
 # moi-channels
 
-Exchange messages between Chez threads and deliver them as ordinary moi events. The package is pure Scheme. It requires no network service, native plugin or additional permissions. Use moi 0.52.0 or later in 0.x for the app adapter.
+Exchange messages between Chez threads and deliver them as ordinary moi events. The package is pure Scheme. It requires no network service, native plugin or additional permissions.
+
+**[0.1.0](https://github.com/moi-meta/moi-channels/releases/tag/v0.1.0)** · [moi SDK](https://github.com/moi-meta/moi#installation) 0.52.0 or later in the 0.x series
+
+**Targets** Windows x64, Android ARM64, Android x86-64, Linux x64, macOS ARM64 and macOS x64
+
+## Use in a project
+
+Run from the directory containing `moi.json`.
 
 ```sh
 moi add moi-channels@0.1.0
@@ -28,7 +36,7 @@ moi add moi-channels@0.1.0
   [else model])
 ```
 
-Return `listen` as an effect. It drains a bounded batch on the app thread, coalesces wakeups, and does no work while idle. The event constructor should return a nonempty application event list. The optional fourth argument runs once on drain and close, key replacement, cancellation or app shutdown. Use `async/cancel` with the same key to detach early. Handle any long-running CPU work cooperatively so shutdown can join promptly.
+Return `inbox/listen` as an effect. The app receives `'(status "Indexed 10 files")` in its normal update loop. Use [moi/async](https://github.com/moi-meta/moi/blob/main/docs/async.md) for a single background job with progress. It drains a bounded batch on the app thread, coalesces wakeups, and does no work while idle. The event constructor should return a nonempty application event list. The optional fourth argument runs once on drain and close, key replacement, cancellation or app shutdown. Use `async/cancel` with the same key to detach early. Handle any long-running CPU work cooperatively so shutdown can join promptly.
 
 ## Choosing a channel
 
@@ -73,6 +81,8 @@ Run blocking examples outside the UI thread. `spawn` starts one native Chez thre
 ```
 
 Each subscriber needs a positive capacity. Topics compare with `equal?`. Publication is nonblocking and atomic across the current topic. It returns `#f` when any buffer is full so you can retry safely. It returns `#t` on acceptance, including when no one is listening. Unsubscribing removes the subscription and closes its channel.
+
+See [Relay](https://github.com/moi-meta/moi/tree/main/examples/relay) for a working example.
 
 ## Tests
 
