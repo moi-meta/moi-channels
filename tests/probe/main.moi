@@ -1,0 +1,48 @@
+(import
+  moi
+  moi/async
+  moi-channels:channels
+  moi-channels/app:inbox)
+
+(def jobs (channels/make-scope))
+(def messages (channels/create 3))
+(def received (vector 0))
+(def owner (get-thread-id))
+
+(defn produce []
+  (channels/spawn jobs
+    (sleep (make-time 'time-duration 35000000 0))
+    (let loop ([i 0])
+      (when (< i 64)
+        (when (eq? #t (channels/send! messages i)) (loop (+ i 1)))))
+    (channels/close! messages)))
+
+(defevent update [count event]
+  [(start)
+    (let ([other (channels/create)])
+      (assert (eq? 'idle (channels/select
+                           [(receive other n) n]
+                           [(timeout 0) 'idle]))))
+    (produce)
+    (moi/with-effects count
+      (inbox/listen 'updates messages
+        (fn [value] (assert (= owner (get-thread-id))) (list 'next value))
+        (fn [] (channels/shutdown! jobs))))]
+  [(next n)
+    (assert (= (vector-ref received 0) n))
+    (vector-set! received 0 (+ n 1))
+    (if (= n 63)
+      (begin
+        (moi/log-line "PASS package probe")
+        (moi/with-effects 64 (moi/after 'settle .02)))
+      count)]
+  [(timer key dt) 65]
+  [(stop)
+    (assert (= (vector-ref received 0) 64))
+    count]
+  [else count])
+
+(moi/run 0 update
+  (fn [count]
+    (moi/clear #x202629)
+    (moi/text 12 32 20 #xffffff (format "Received ~a" count))))

@@ -1,0 +1,57 @@
+name: Release probe
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            machine: tarm64osx
+          - os: macos-15-intel
+            machine: ta6osx
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 4
+      MACHINE: ${{ matrix.machine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: package
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: moi-meta/moi
+          ref: 6f1465d24be412ae435e3a7c462fca7a9da79a3a
+          path: sdk
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.moi/sdk
+          key: probe-v1-${{ matrix.os }}-${{ hashFiles('sdk/tools/packages.json', 'sdk/tools/cli/host.c') }}
+      - name: Prepare desktop tools
+        working-directory: sdk
+        run: |
+          command -v ninja || brew install ninja
+          ./moi setup --target macos
+          ./moi prepare --host-only
+          for dev in "$(xcode-select -p)" /Applications/Xcode_*.app/Contents/Developer; do
+            if DEVELOPER_DIR="$dev" xcrun -sdk macosx metal --version; then
+              echo "DEVELOPER_DIR=$dev" >> "$GITHUB_ENV"
+              break
+            fi
+          done
+      - name: Check channel semantics and delivery
+        working-directory: package
+        run: |
+          chez="$HOME/.moi/sdk/csv10.4.1/$MACHINE"
+          export SCHEMEHEAPDIRS="$chez/boot/$MACHINE"
+          "$chez/bin/$MACHINE/scheme" --libdirs src --script tests/run.ss
+          "$chez/bin/$MACHINE/scheme" --libdirs src:../sdk/scheme --script tests/app.ss
+      - name: Build a release from the package ZIP and run it
+        working-directory: sdk
+        run: ./moi test --suite package-probe --source ../package
