@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: moi-meta/moi
-          ref: 6f1465d24be412ae435e3a7c462fca7a9da79a3a
+          ref: e13dc32c8c3bff72d2d5f3475e0ae5c18d668488
           path: sdk
           persist-credentials: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9

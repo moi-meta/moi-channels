@@ -18,29 +18,30 @@
     (channels/close! messages)))
 
 (defevent update [count event]
-  [(start)
-    (let ([other (channels/create)])
-      (assert (eq? 'idle (channels/select
-                           [(receive other n) n]
-                           [(timeout 0) 'idle]))))
-    (produce)
-    (moi/with-effects count
-      (inbox/listen 'updates messages
-        (fn [value] (assert (= owner (get-thread-id))) (list 'next value))
-        (fn [] (channels/shutdown! jobs))))]
-  [(next n)
-    (assert (= (vector-ref received 0) n))
-    (vector-set! received 0 (+ n 1))
-    (if (= n 63)
-      (begin
-        (moi/log-line "PASS package probe")
-        (moi/with-effects 64 (moi/after 'settle .02)))
-      count)]
-  [(timer key dt) 65]
-  [(stop)
-    (assert (= (vector-ref received 0) 64))
-    count]
-  [else count])
+  (on (start)
+    => (let ([other (channels/create)])
+         (assert (eq? 'idle (channels/select
+               [(receive other n) n]
+               [(timeout 0) 'idle]))))
+       (produce)
+       (moi/with-effects count
+         (inbox/listen 'updates messages
+           (fn [value] (assert (= owner (get-thread-id))) (list 'next value))
+           (fn [] (channels/shutdown! jobs)))))
+  (on (next n)
+    => (assert (= (vector-ref received 0) n))
+       (vector-set! received 0 (+ n 1))
+       (if (= n 63)
+         (begin
+           (moi/log-line "PASS package probe")
+           (moi/with-effects 64 (moi/after 'settle .02)))
+         count))
+  (on (timer key dt)
+    => 65)
+  (on (stop)
+    => (assert (= (vector-ref received 0) 64))
+       count)
+  (else => count))
 
 (moi/run 0 update
   (fn [count]

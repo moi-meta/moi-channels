@@ -14,6 +14,8 @@ Run from the directory containing `moi.json`.
 moi add moi-channels@0.1.0
 ```
 
+This example uses the `on` and `=>` syntax introduced in moi 0.56.0.
+
 ```scheme
 (import
   moi
@@ -31,9 +33,11 @@ moi add moi-channels@0.1.0
       (fn [] (channels/shutdown! jobs)))))
 
 (defevent update [model event]
-  [(start) (moi/with-effects model (updates))]
-  [(status value) value]
-  [else model])
+  (on (start)
+    => (moi/with-effects model (updates)))
+  (on (status value)
+    => value)
+  (else => model))
 ```
 
 Return `inbox/listen` as an effect. The app receives `'(status "Indexed 10 files")` in its normal update loop. Use [moi/async](https://github.com/moi-meta/moi/blob/main/docs/async.md) for a single background job with progress. It drains a bounded batch on the app thread, coalesces wakeups, and does no work while idle. The event constructor should return a nonempty application event list. The optional fourth argument runs once on drain and close, key replacement, cancellation or app shutdown. Use `async/cancel` with the same key to detach early. Handle any long-running CPU work cooperatively so shutdown can join promptly.
