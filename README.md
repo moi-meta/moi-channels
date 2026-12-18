@@ -90,4 +90,8 @@ See [Relay](https://github.com/moi-meta/moi/tree/main/examples/relay) for a work
 
 ## Tests
 
-Run `scheme --libdirs src --script tests/run.ss` with threaded Chez 10.4.1. Run `scheme --libdirs "src:../moi/scheme" --script tests/app.ss` alongside a moi checkout for app-thread tests. Windows uses a semicolon between library paths.
+Use the testing toolkit from [moi 0.61.0 or later](https://github.com/moi-meta/moi/blob/main/docs/testing.md#testing-an-app). Run `scheme --libdirs "src:../moi/scheme" --script tests/run.ss` with threaded Chez 10.4.1. Run `scheme --libdirs "src:../moi/scheme" --script tests/app.ss` alongside a moi checkout for app-thread tests. Windows uses a semicolon between library paths.
+
+## Release probe
+
+From a [moi 0.61.0 or later](https://github.com/moi-meta/moi/blob/main/docs/testing.md#testing-an-app) checkout, run `moi test --suite package-probe --source ../moi-channels`. This builds a temporary release from the local package and runs [the probe](tests/probe/main.moi) with the SDK’s expectations.

@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: moi-meta/moi
-          ref: e13dc32c8c3bff72d2d5f3475e0ae5c18d668488
+          ref: ad0c6ae584a5bc81624b3cb783b46fb028058eb9
           path: sdk
           persist-credentials: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -50,7 +50,7 @@ jobs:
         run: |
           chez="$HOME/.moi/sdk/csv10.4.1/$MACHINE"
           export SCHEMEHEAPDIRS="$chez/boot/$MACHINE"
-          "$chez/bin/$MACHINE/scheme" --libdirs src --script tests/run.ss
+          "$chez/bin/$MACHINE/scheme" --libdirs src:../sdk/scheme --script tests/run.ss
           "$chez/bin/$MACHINE/scheme" --libdirs src:../sdk/scheme --script tests/app.ss
       - name: Build a release from the package ZIP and run it
         working-directory: sdk
