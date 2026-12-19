@@ -2,19 +2,21 @@
 
 Exchange messages between Chez threads and deliver them as ordinary moi events. The package is pure Scheme. It requires no network service, native plugin or additional permissions.
 
-**[0.1.0](https://github.com/moi-meta/moi-channels/releases/tag/v0.1.0)** · [moi SDK](https://github.com/moi-meta/moi#installation) 0.52.0 or later in the 0.x series
+**[0.1.1](https://github.com/moi-meta/moi-channels/releases/tag/v0.1.1)** · [moi SDK](https://github.com/moi-meta/moi#installation) 0.71.0 or later in the 0.x series
 
 **Targets** Windows x64, Android ARM64, Android x86-64, Linux x64, macOS ARM64 and macOS x64
+
+The [editor metadata](moi-editor.json) ships with this version. Run `moi deps .` in your project to load it in VS Code and Zed. For an older SDK, keep the [previous release](https://github.com/moi-meta/moi-channels/releases/tag/v0.1.0).
 
 ## Use in a project
 
 Run from the directory containing `moi.json`.
 
 ```sh
-moi add moi-channels@0.1.0
+moi add moi-channels@0.1.1
 ```
 
-This example uses the `on` and `=>` syntax introduced in moi 0.56.0.
+VS Code and Zed recognize the body of `channels/spawn`, the local name in `channels/with-scope` and the receive bindings inside `channels/select`. A timeout belongs at the end. Each received name stays local to its own clause.
 
 ```scheme
 (import

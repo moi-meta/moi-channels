@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "libraries": {
+    "moi-channels": {
+      "create": {
+        "summary": "Create a bounded FIFO. With no capacity or zero, a sender and receiver must rendezvous.",
+        "returns": "A channel.",
+        "example": "(@ 16)"
+      },
+      "send!": {
+        "signatures": [
+          [
+            "channel",
+            "value"
+          ],
+          [
+            "channel",
+            "value",
+            "timeout-ms"
+          ]
+        ],
+        "summary": "Send one value, applying backpressure when full. Use a zero timeout on the UI thread.",
+        "returns": "#t on acceptance, otherwise a closed, timeout or cancellation result.",
+        "example": "(@ messages value 0)"
+      },
+      "receive!": {
+        "signatures": [
+          [
+            "channel"
+          ],
+          [
+            "channel",
+            "timeout-ms"
+          ]
+        ],
+        "summary": "Receive the next item. Zero milliseconds makes a nonblocking attempt. Never block the app thread.",
+        "returns": "A payload, including #f, or a closed, timeout or cancellation result.",
+        "example": "(@ messages 0)"
+      },
+      "close!": {
+        "summary": "Close the channel and wake waiting tasks. Receivers can still read buffered messages.",
+        "returns": "No useful value. Repeated calls are safe.",
+        "example": "(@ messages)"
+      },
+      "select": {
+        "signatures": [
+          [
+            "[(receive channel value) body ...]",
+            "clauses ..."
+          ]
+        ],
+        "summary": "Wait for one distinct receive source, rotating priority. The final timeout clause is optional and uses milliseconds.",
+        "returns": "The selected body’s result or a cancellation result.",
+        "example": "(@ [(receive inbox value) value] [(timeout 0) 'idle])",
+        "syntax": {
+          "layout": "clauses",
+          "clauses": {
+            "receive": {
+              "arguments": 2,
+              "bind": 2
+            },
+            "timeout": {
+              "arguments": 1,
+              "last": true
+            }
+          }
+        }
+      },
+      "closed?": {
+        "summary": "Test whether a channel operation returned its closed result.",
+        "returns": "A boolean.",
+        "example": "(@ result)"
+      },
+      "timed-out?": {
+        "summary": "Test whether a channel operation reached its timeout before committing.",
+        "returns": "A boolean.",
+        "example": "(@ result)"
+      },
+      "cancelled?": {
+        "summary": "Test a channel result or scope for cancellation. With no arguments check the current task.",
+        "returns": "A boolean.",
+        "example": "(@ jobs)"
+      },
+      "make-scope": {
+        "summary": "Create an owner for related tasks. Close the scope with shutdown! when finished.",
+        "returns": "A fresh task scope.",
+        "example": "(@)"
+      },
+      "with-scope": {
+        "signatures": [
+          [
+            "[scope]",
+            "body ..."
+          ]
+        ],
+        "summary": "Bind a fresh scope and cancel and join its tasks on exit. Wait for wanted results inside the body.",
+        "returns": "The body’s values. Task failures propagate on exit.",
+        "example": "(@ [jobs] (run-batch jobs))",
+        "syntax": {
+          "layout": "body",
+          "header": 1,
+          "bind": 1
+        }
+      },
+      "spawn": {
+        "signatures": [
+          [
+            "scope",
+            "body ..."
+          ]
+        ],
+        "summary": "Start one supervised Chez thread. Channel operations in its body observe scope cancellation.",
+        "returns": "A task to pass to join!.",
+        "example": "(@ jobs (index-folder folder))",
+        "syntax": {
+          "layout": "body",
+          "header": 1
+        }
+      },
+      "join!": {
+        "summary": "Wait for one task outside the UI thread and rethrow its failure.",
+        "returns": "The task result.",
+        "example": "(@ job)"
+      },
+      "cancel!": {
+        "summary": "Request cooperative cancellation and wake blocked senders and receivers in the scope.",
+        "returns": "No useful value. This does not wait for cleanup.",
+        "example": "(@ jobs)"
+      },
+      "shutdown!": {
+        "summary": "Cancel and join all children from their owner and rethrow the first child failure.",
+        "returns": "No useful value.",
+        "example": "(@ jobs)"
+      },
+      "pipeline": {
+        "summary": "Transform ordered input with one supervised task per procedure. Set a capacity for each output queue.",
+        "returns": "The final output channel. It closes as the pipeline drains.",
+        "example": "(@ jobs input 8 trim normalize)"
+      },
+      "bus": {
+        "summary": "Create a topic broker with independent subscriber buffers.",
+        "returns": "A message bus.",
+        "example": "(@)"
+      },
+      "subscribe!": {
+        "summary": "Subscribe to a topic with a positive buffer capacity. Topics compare with equal?.",
+        "returns": "A new channel.",
+        "example": "(@ events 'sync 8)"
+      },
+      "unsubscribe!": {
+        "summary": "Detach a channel from the bus, close it and leave buffered messages available.",
+        "returns": "No useful value.",
+        "example": "(@ events inbox)"
+      },
+      "publish!": {
+        "summary": "Offer a value to every listener on a topic without blocking. Retry if any buffer is full.",
+        "returns": "#t on acceptance or #f if nothing was committed due to backpressure.",
+        "example": "(@ events 'sync 'done)"
+      },
+      "on-ready!": {
+        "summary": "Attach a zero-argument wake procedure that may run on a sender thread. Use listen for app events.",
+        "returns": "A zero-argument detach procedure.",
+        "example": "(@ messages wake!)"
+      }
+    },
+    "moi-channels/app": {
+      "listen": {
+        "summary": "Turn a channel into app events using a nonblocking app-thread event constructor. An optional cleanup runs on completion, cancellation or replacement.",
+        "returns": "A keyed effect for moi/with-effects.",
+        "example": "(@ 'index messages (fn [value] (list 'status value)))"
+      }
+    }
+  }
+}
