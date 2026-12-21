@@ -1,10 +1,10 @@
 # moi-channels
 
+Use [moi-channels 0.2.0](https://github.com/moi-meta/moi-channels/tree/v0.2.0) with [moi 0.85](https://github.com/moi-meta/moi/blob/v0.85.0/docs/sdk-upgrades.md). The catalog also admits 1.0.0-rc.1, 1.0.0-rc.2 and stable 1.0.x. For an older SDK, keep [0.1.1](https://github.com/moi-meta/moi-channels/tree/v0.1.1) and its original pins.
+
 Exchange messages between Chez threads and deliver them as ordinary moi events. The package is pure Scheme. It requires no network service, native plugin or additional permissions.
 
-The application snippets on `main` use [moi 0.83.0 syntax](https://github.com/moi-meta/moi/blob/v0.83.0/docs/language.md). For older SDKs, use the matching package tag.
-
-**[0.1.1](https://github.com/moi-meta/moi-channels/releases/tag/v0.1.1)** · [moi SDK](https://github.com/moi-meta/moi#installation) 0.71.0 or later in the 0.x series
+The application snippets on `main` use [moi 0.85.0 syntax](https://github.com/moi-meta/moi/blob/v0.85.0/docs/language.md). For older SDKs, use the matching package tag.
 
 **Targets** Windows x64, Android ARM64, Android x86-64, Linux x64, macOS ARM64 and macOS x64
 
@@ -15,7 +15,7 @@ The [editor metadata](moi-editor.json) ships with this version. Run `moi deps .`
 Run from the directory containing `moi.json`.
 
 ```sh
-moi add moi-channels@0.1.1
+moi add moi-channels@0.2.0
 ```
 
 VS Code and Zed recognize the body of `channels/spawn`, the local name in `channels/with-scope` and the receive bindings inside `channels/select`. A timeout belongs at the end. Each received name stays local to its own clause.
@@ -98,4 +98,4 @@ Use the testing toolkit from [moi 0.61.0 or later](https://github.com/moi-meta/m
 
 ## Release probe
 
-From a [moi 0.83.0 or later](https://github.com/moi-meta/moi/blob/main/docs/testing.md#testing-an-app) checkout, run `moi test --suite package-probe --source ../moi-channels`. This builds a temporary release from the local package and runs [the probe](tests/probe/main.moi) with the SDK’s expectations.
+From a [moi 0.85.0 or later](https://github.com/moi-meta/moi/blob/main/docs/testing.md#testing-an-app) checkout, run `moi test --suite package-probe --source ../moi-channels`. This builds a temporary release from the local package and runs [the probe](tests/probe/main.moi) with the SDK’s expectations.
