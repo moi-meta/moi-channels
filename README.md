@@ -2,6 +2,8 @@
 
 Exchange messages between Chez threads and deliver them as ordinary moi events. The package is pure Scheme. It requires no network service, native plugin or additional permissions.
 
+The application snippets on `main` use [moi 0.83.0 syntax](https://github.com/moi-meta/moi/blob/v0.83.0/docs/language.md). For older SDKs, use the matching package tag.
+
 **[0.1.1](https://github.com/moi-meta/moi-channels/releases/tag/v0.1.1)** · [moi SDK](https://github.com/moi-meta/moi#installation) 0.71.0 or later in the 0.x series
 
 **Targets** Windows x64, Android ARM64, Android x86-64, Linux x64, macOS ARM64 and macOS x64
@@ -25,8 +27,8 @@ VS Code and Zed recognize the body of `channels/spawn`, the local name in `chann
   moi-channels/app:inbox)
 
 (defn updates []
-  (let ([jobs (channels/make-scope)]
-        [messages (channels/create 8)])
+  (let [jobs (channels/make-scope)
+        messages (channels/create 8)]
     (channels/spawn jobs
       (channels/send! messages "Indexed 10 files")
       (channels/close! messages))
@@ -35,9 +37,9 @@ VS Code and Zed recognize the body of `channels/spawn`, the local name in `chann
       (fn [] (channels/shutdown! jobs)))))
 
 (defevent update [model event]
-  (on (start)
+  (on :start []
     => (moi/with-effects model (updates)))
-  (on (status value)
+  (on :status [value]
     => value)
   (else => model))
 ```
@@ -65,8 +67,8 @@ Use distinct channels. Each channel expression is evaluated once. The first read
 
 ```scheme
 (channels/with-scope [jobs]
-  (let* ([source (channels/create 2)]
-         [results (channels/pipeline jobs source 2 add1 (fn [n] (* n n)))])
+  (let* [source (channels/create 2)
+         results (channels/pipeline jobs source 2 add1 (fn [n] (* n n)))]
     (channels/send! source 3)
     (channels/close! source)
     (channels/receive! results)))
@@ -79,8 +81,8 @@ Run blocking examples outside the UI thread. `spawn` starts one native Chez thre
 ## Fan-out
 
 ```scheme
-(let* ([events (channels/bus)]
-       [alerts (channels/subscribe! events 'sync 8)])
+(let* [events (channels/bus)
+       alerts (channels/subscribe! events 'sync 8)]
   (channels/publish! events 'sync 'completed)
   (channels/unsubscribe! events alerts)
   (channels/receive! alerts 0))
@@ -96,4 +98,4 @@ Use the testing toolkit from [moi 0.61.0 or later](https://github.com/moi-meta/m
 
 ## Release probe
 
-From a [moi 0.61.0 or later](https://github.com/moi-meta/moi/blob/main/docs/testing.md#testing-an-app) checkout, run `moi test --suite package-probe --source ../moi-channels`. This builds a temporary release from the local package and runs [the probe](tests/probe/main.moi) with the SDK’s expectations.
+From a [moi 0.83.0 or later](https://github.com/moi-meta/moi/blob/main/docs/testing.md#testing-an-app) checkout, run `moi test --suite package-probe --source ../moi-channels`. This builds a temporary release from the local package and runs [the probe](tests/probe/main.moi) with the SDK’s expectations.

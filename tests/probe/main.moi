@@ -13,14 +13,14 @@
 (defn produce []
   (channels/spawn jobs
     (sleep (make-time 'time-duration 35000000 0))
-    (let loop ([i 0])
+    (let loop [i 0]
       (when (< i 64)
         (when (eq? #t (channels/send! messages i)) (loop (+ i 1)))))
     (channels/close! messages)))
 
 (defevent update [count event]
-  (on (start)
-    => (let ([other (channels/create)])
+  (on :start []
+    => (let [other (channels/create)]
          (expect (eq? 'idle (channels/select
                [(receive other n) n]
                [(timeout 0) 'idle]))))
@@ -29,7 +29,7 @@
          (inbox/listen 'updates messages
            (fn [value] (expect (= owner (get-thread-id))) (list 'next value))
            (fn [] (channels/shutdown! jobs)))))
-  (on (next n)
+  (on :next [n]
     => (expect (= (vector-ref received 0) n))
        (vector-set! received 0 (+ n 1))
        (if (= n 63)
@@ -37,9 +37,9 @@
            (moi/log-line "PASS package probe")
            (moi/with-effects 64 (moi/after 'settle .02)))
          count))
-  (on (timer key dt)
+  (on :timer [key dt]
     => 65)
-  (on (stop)
+  (on :stop []
     => (expect (= (vector-ref received 0) 64))
        count)
   (else => count))
