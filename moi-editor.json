@@ -1,11 +1,24 @@
 {
-  "schema": 1,
+  "schema": 2,
   "libraries": {
     "moi-channels": {
       "create": {
         "summary": "Create a bounded FIFO. With no capacity or zero, a sender and receiver must rendezvous.",
         "returns": "A channel.",
-        "example": "(@ 16)"
+        "example": "(@ 16)",
+        "parameters": {
+          "capacity": {
+            "type": "integer",
+            "description": "Maximum buffered messages.",
+            "default": "0"
+          }
+        },
+        "related": [
+          "send!",
+          "receive!",
+          "close!"
+        ],
+        "since": "0.1.0"
       },
       "send!": {
         "signatures": [
@@ -21,7 +34,23 @@
         ],
         "summary": "Send one value, applying backpressure when full. Use a zero timeout on the UI thread.",
         "returns": "#t on acceptance, otherwise a closed, timeout or cancellation result.",
-        "example": "(@ messages value 0)"
+        "example": "(@ messages value 0)",
+        "parameters": {
+          "channel": {
+            "type": "channel",
+            "description": "Source or destination for messages."
+          },
+          "value": {
+            "type": "value",
+            "description": "Value to send."
+          },
+          "timeout-ms": {
+            "type": "integer",
+            "description": "Maximum wait in milliseconds. Use zero to poll.",
+            "default": "wait until ready or cancelled"
+          }
+        },
+        "since": "0.1.0"
       },
       "receive!": {
         "signatures": [
@@ -35,12 +64,31 @@
         ],
         "summary": "Receive the next item. Zero milliseconds makes a nonblocking attempt. Never block the app thread.",
         "returns": "A payload, including #f, or a closed, timeout or cancellation result.",
-        "example": "(@ messages 0)"
+        "example": "(@ messages 0)",
+        "parameters": {
+          "channel": {
+            "type": "channel",
+            "description": "Source or destination for messages."
+          },
+          "timeout-ms": {
+            "type": "integer",
+            "description": "Maximum wait in milliseconds. Use zero to poll.",
+            "default": "wait until ready or cancelled"
+          }
+        },
+        "since": "0.1.0"
       },
       "close!": {
         "summary": "Close the channel and wake waiting tasks. Receivers can still read buffered messages.",
         "returns": "No useful value. Repeated calls are safe.",
-        "example": "(@ messages)"
+        "example": "(@ messages)",
+        "parameters": {
+          "c": {
+            "type": "channel",
+            "description": "Channel returned by create or subscribe!."
+          }
+        },
+        "since": "0.1.0"
       },
       "select": {
         "signatures": [
@@ -64,27 +112,69 @@
               "last": true
             }
           }
-        }
+        },
+        "parameters": {
+          "channel": {
+            "type": "channel",
+            "description": "Source or destination for messages."
+          },
+          "value": {
+            "type": "identifier",
+            "description": "Receives the value from the selected channel."
+          },
+          "body": {
+            "type": "forms",
+            "description": "Expressions evaluated in order."
+          },
+          "clauses": {
+            "type": "clauses",
+            "description": "More receive arms and an optional final timeout."
+          }
+        },
+        "since": "0.1.0"
       },
       "closed?": {
         "summary": "Test whether a channel operation returned its closed result.",
         "returns": "A boolean.",
-        "example": "(@ result)"
+        "example": "(@ result)",
+        "parameters": {
+          "x": {
+            "type": "value",
+            "description": "Result to inspect."
+          }
+        },
+        "since": "0.1.0"
       },
       "timed-out?": {
         "summary": "Test whether a channel operation reached its timeout before committing.",
         "returns": "A boolean.",
-        "example": "(@ result)"
+        "example": "(@ result)",
+        "parameters": {
+          "x": {
+            "type": "value",
+            "description": "Result to inspect."
+          }
+        },
+        "since": "0.1.0"
       },
       "cancelled?": {
         "summary": "Test a channel result or scope for cancellation. With no arguments check the current task.",
         "returns": "A boolean.",
-        "example": "(@ jobs)"
+        "example": "(@ jobs)",
+        "parameters": {
+          "x": {
+            "type": "value",
+            "description": "Result to inspect.",
+            "default": "current task"
+          }
+        },
+        "since": "0.1.0"
       },
       "make-scope": {
         "summary": "Create an owner for related tasks. Close the scope with shutdown! when finished.",
         "returns": "A fresh task scope.",
-        "example": "(@)"
+        "example": "(@)",
+        "since": "0.1.0"
       },
       "with-scope": {
         "signatures": [
@@ -100,7 +190,18 @@
           "layout": "body",
           "header": 1,
           "bind": 1
-        }
+        },
+        "parameters": {
+          "scope": {
+            "type": "identifier",
+            "description": "Binds the new task owner for the body."
+          },
+          "body": {
+            "type": "forms",
+            "description": "Expressions evaluated in order."
+          }
+        },
+        "since": "0.1.0"
       },
       "spawn": {
         "signatures": [
@@ -115,59 +216,187 @@
         "syntax": {
           "layout": "body",
           "header": 1
-        }
+        },
+        "parameters": {
+          "scope": {
+            "type": "scope",
+            "description": "Task owner for cancellation and cleanup."
+          },
+          "body": {
+            "type": "forms",
+            "description": "Expressions evaluated in order."
+          }
+        },
+        "since": "0.1.0"
       },
       "join!": {
         "summary": "Wait for one task outside the UI thread and rethrow its failure.",
         "returns": "The task result.",
-        "example": "(@ job)"
+        "example": "(@ job)",
+        "parameters": {
+          "t": {
+            "type": "task",
+            "description": "Handle returned by spawn."
+          }
+        },
+        "since": "0.1.0"
       },
       "cancel!": {
         "summary": "Request cooperative cancellation and wake blocked senders and receivers in the scope.",
         "returns": "No useful value. This does not wait for cleanup.",
-        "example": "(@ jobs)"
+        "example": "(@ jobs)",
+        "parameters": {
+          "g": {
+            "type": "scope",
+            "description": "Owner of the worker tasks."
+          }
+        },
+        "since": "0.1.0"
       },
       "shutdown!": {
         "summary": "Cancel and join all children from their owner and rethrow the first child failure.",
         "returns": "No useful value.",
-        "example": "(@ jobs)"
+        "example": "(@ jobs)",
+        "parameters": {
+          "g": {
+            "type": "scope",
+            "description": "Owner of the worker tasks."
+          }
+        },
+        "since": "0.1.0"
       },
       "pipeline": {
         "summary": "Transform ordered input with one supervised task per procedure. Set a capacity for each output queue.",
         "returns": "The final output channel. It closes as the pipeline drains.",
-        "example": "(@ jobs input 8 trim normalize)"
+        "example": "(@ jobs input 8 trim normalize)",
+        "parameters": {
+          "g": {
+            "type": "scope",
+            "description": "Owner of the worker tasks."
+          },
+          "input": {
+            "type": "channel",
+            "description": "Input stream consumed by the first stage."
+          },
+          "capacity": {
+            "type": "integer",
+            "description": "Maximum buffered messages."
+          },
+          "transform": {
+            "type": "procedure",
+            "description": "Transform each received value."
+          },
+          "rest": {
+            "type": "procedures",
+            "description": "Additional pipeline stages in order."
+          }
+        },
+        "since": "0.1.0"
       },
       "bus": {
         "summary": "Create a topic broker with independent subscriber buffers.",
         "returns": "A message bus.",
-        "example": "(@)"
+        "example": "(@)",
+        "since": "0.1.0"
       },
       "subscribe!": {
         "summary": "Subscribe to a topic with a positive buffer capacity. Topics compare with equal?.",
         "returns": "A new channel.",
-        "example": "(@ events 'sync 8)"
+        "example": "(@ events 'sync 8)",
+        "parameters": {
+          "b": {
+            "type": "bus",
+            "description": "Broker returned by bus."
+          },
+          "topic": {
+            "type": "value",
+            "description": "Topic compared by equal?."
+          },
+          "capacity": {
+            "type": "integer",
+            "description": "Maximum buffered messages."
+          }
+        },
+        "since": "0.1.0"
       },
       "unsubscribe!": {
         "summary": "Detach a channel from the bus, close it and leave buffered messages available.",
         "returns": "No useful value.",
-        "example": "(@ events inbox)"
+        "example": "(@ events inbox)",
+        "parameters": {
+          "b": {
+            "type": "bus",
+            "description": "Broker returned by bus."
+          },
+          "c": {
+            "type": "channel",
+            "description": "Channel returned by create or subscribe!."
+          }
+        },
+        "since": "0.1.0"
       },
       "publish!": {
         "summary": "Offer a value to every listener on a topic without blocking. Retry if any buffer is full.",
         "returns": "#t on acceptance or #f if nothing was committed due to backpressure.",
-        "example": "(@ events 'sync 'done)"
+        "example": "(@ events 'sync 'done)",
+        "parameters": {
+          "b": {
+            "type": "bus",
+            "description": "Broker returned by bus."
+          },
+          "topic": {
+            "type": "value",
+            "description": "Topic compared by equal?."
+          },
+          "value": {
+            "type": "value",
+            "description": "Value to send."
+          }
+        },
+        "since": "0.1.0"
       },
       "on-ready!": {
         "summary": "Attach a zero-argument wake procedure that may run on a sender thread. Use listen for app events.",
         "returns": "A zero-argument detach procedure.",
-        "example": "(@ messages wake!)"
+        "example": "(@ messages wake!)",
+        "parameters": {
+          "c": {
+            "type": "channel",
+            "description": "Channel returned by create or subscribe!."
+          },
+          "wake!": {
+            "type": "procedure",
+            "description": "Zero-argument readiness callback."
+          }
+        },
+        "since": "0.1.0"
       }
     },
     "moi-channels/app": {
       "listen": {
         "summary": "Turn a channel into app events using a nonblocking app-thread event constructor. An optional cleanup runs on completion, cancellation or replacement.",
         "returns": "A keyed effect for moi/with-effects.",
-        "example": "(@ 'index messages (fn [value] (list 'status value)))"
+        "example": "(@ 'index messages (fn [value] (list 'status value)))",
+        "parameters": {
+          "key": {
+            "type": "key",
+            "description": "Stable identity across renders."
+          },
+          "channel": {
+            "type": "channel",
+            "description": "Source or destination for messages."
+          },
+          "event": {
+            "type": "procedure",
+            "description": "Convert a received value to an app event."
+          },
+          "stop!": {
+            "type": "procedure",
+            "description": "Cleanup when listening ends.",
+            "default": "no cleanup"
+          }
+        },
+        "since": "0.1.0"
       }
     }
   }

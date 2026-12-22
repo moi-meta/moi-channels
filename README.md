@@ -1,21 +1,23 @@
 # moi-channels
 
-Use [moi-channels 0.2.0](https://github.com/moi-meta/moi-channels/tree/v0.2.0) with [moi 0.85](https://github.com/moi-meta/moi/blob/v0.85.0/docs/sdk-upgrades.md). The catalog also admits 1.0.0-rc.1, 1.0.0-rc.2 and stable 1.0.x. For an older SDK, keep [0.1.1](https://github.com/moi-meta/moi-channels/tree/v0.1.1) and its original pins.
+Supervise Chez tasks, coordinate bounded channels and publish messages to app subscriptions.
+
+**0.3.0** for moi 1.1 · [API reference](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0) · [Registry](https://moi-meta.github.io/moi-registry/?package=moi-channels@0.3.0) · [For moi 1.0.x](https://github.com/moi-meta/moi-channels/tree/v0.2.0)
 
 Exchange messages between Chez threads and deliver them as ordinary moi events. The package is pure Scheme. It requires no network service, native plugin or additional permissions.
 
-The application snippets on `main` use [moi 0.85.0 syntax](https://github.com/moi-meta/moi/blob/v0.85.0/docs/language.md). For older SDKs, use the matching package tag.
+The application snippets on `main` use [moi 1.1.0 syntax](https://github.com/moi-meta/moi/blob/v1.1.0/docs/language.md). For older SDKs, use the matching package tag.
 
 **Targets** Windows x64, Android ARM64, Android x86-64, Linux x64, macOS ARM64 and macOS x64
 
-The [editor metadata](moi-editor.json) ships with this version. Run `moi deps .` in your project to load it in VS Code and Zed. For an older SDK, keep the [previous release](https://github.com/moi-meta/moi-channels/releases/tag/v0.1.0).
+The [editor metadata](moi-editor.json) ships with this version. Run `moi deps .` in your project to load it in VS Code and Zed.
 
 ## Use in a project
 
 Run from the directory containing `moi.json`.
 
 ```sh
-moi add moi-channels@0.2.0
+moi add moi-channels@0.3.0
 ```
 
 VS Code and Zed recognize the body of `channels/spawn`, the local name in `channels/with-scope` and the receive bindings inside `channels/select`. A timeout belongs at the end. Each received name stays local to its own clause.
@@ -98,4 +100,43 @@ Use the testing toolkit from [moi 0.61.0 or later](https://github.com/moi-meta/m
 
 ## Release probe
 
-From a [moi 0.85.0 or later](https://github.com/moi-meta/moi/blob/main/docs/testing.md#testing-an-app) checkout, run `moi test --suite package-probe --source ../moi-channels`. This builds a temporary release from the local package and runs [the probe](tests/probe/main.moi) with the SDK’s expectations.
+From a [moi 1.1.0 or later](https://github.com/moi-meta/moi/blob/main/docs/testing.md#testing-an-app) checkout, run `moi test --suite package-probe --source ../moi-channels`. This builds a temporary release from the local package and runs [the probe](tests/probe/main.moi) with the SDK’s expectations.
+
+## Public API
+
+Select a call for its parameters, return value, examples and source. For local help use `moi api list moi-channels`.
+
+### `moi-channels`
+
+`(import moi-channels:channels)`
+
+| Call | Purpose |
+| --- | --- |
+| [`(channels/bus)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/bus) | Create a topic broker with independent subscriber buffers. |
+| [`(channels/cancel! g)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/cancel!) | Request cooperative cancellation and wake blocked senders and receivers in the scope. |
+| [`(channels/cancelled?)`<br>`(channels/cancelled? x)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/cancelled%3F) | Test a channel result or scope for cancellation. With no arguments check the current task. |
+| [`(channels/close! c)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/close!) | Close the channel and wake waiting tasks. Receivers can still read buffered messages. |
+| [`(channels/closed? x)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/closed%3F) | Test whether a channel operation returned its closed result. |
+| [`(channels/create)`<br>`(channels/create capacity)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/create) | Create a bounded FIFO. With no capacity or zero, a sender and receiver must rendezvous. |
+| [`(channels/join! t)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/join!) | Wait for one task outside the UI thread and rethrow its failure. |
+| [`(channels/make-scope)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/make-scope) | Create an owner for related tasks. Close the scope with shutdown! when finished. |
+| [`(channels/on-ready! c wake!)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/on-ready!) | Attach a zero-argument wake procedure that may run on a sender thread. Use listen for app events. |
+| [`(channels/pipeline g input capacity transform rest ...)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/pipeline) | Transform ordered input with one supervised task per procedure. Set a capacity for each output queue. |
+| [`(channels/publish! b topic value)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/publish!) | Offer a value to every listener on a topic without blocking. Retry if any buffer is full. |
+| [`(channels/receive! channel)`<br>`(channels/receive! channel timeout-ms)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/receive!) | Receive the next item. Zero milliseconds makes a nonblocking attempt. Never block the app thread. |
+| [`(channels/select [(receive channel value) body ...] clauses ...)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/select) | Wait for one distinct receive source, rotating priority. The final timeout clause is optional and uses milliseconds. |
+| [`(channels/send! channel value)`<br>`(channels/send! channel value timeout-ms)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/send!) | Send one value, applying backpressure when full. Use a zero timeout on the UI thread. |
+| [`(channels/shutdown! g)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/shutdown!) | Cancel and join all children from their owner and rethrow the first child failure. |
+| [`(channels/spawn scope body ...)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/spawn) | Start one supervised Chez thread. Channel operations in its body observe scope cancellation. |
+| [`(channels/subscribe! b topic capacity)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/subscribe!) | Subscribe to a topic with a positive buffer capacity. Topics compare with equal?. |
+| [`(channels/timed-out? x)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/timed-out%3F) | Test whether a channel operation reached its timeout before committing. |
+| [`(channels/unsubscribe! b c)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/unsubscribe!) | Detach a channel from the bus, close it and leave buffered messages available. |
+| [`(channels/with-scope [scope] body ...)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/with-scope) | Bind a fresh scope and cancel and join its tasks on exit. Wait for wanted results inside the body. |
+
+### `moi-channels/app`
+
+`(import moi-channels/app:app)`
+
+| Call | Purpose |
+| --- | --- |
+| [`(app/listen key channel event)`<br>`(app/listen key channel event stop!)`](https://moi-meta.github.io/moi/v1.1.0/#moi-channels@0.3.0/app/listen) | Turn a channel into app events using a nonblocking app-thread event constructor. An optional cleanup runs on completion, cancellation or replacement. |
