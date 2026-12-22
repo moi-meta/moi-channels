@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: moi-meta/moi
-          ref: 33148cfc685d8d2374cb8861efb3397415d4d467 # moi 1.1.0 resolver
+          ref: dbb496bc3ff004056c2c8f90c1fdab5ff9abb585 # moi 2.0.0-beta.1 resolver
           path: sdk
           persist-credentials: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
