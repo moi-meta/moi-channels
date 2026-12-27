@@ -1,57 +1,27 @@
 name: Release probe
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'native/**', 'assets/**', 'tests/**', '!tests/check.ss', 'moi-package.json']
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Run every desktop target or retry one runner
+        type: choice
+        options: [all, macos-15, macos-15-intel, macos-26]
+        default: all
+
 permissions:
   contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
-  macos:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-15
-            machine: tarm64osx
-          - os: macos-15-intel
-            machine: ta6osx
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    env:
-      CMAKE_BUILD_PARALLEL_LEVEL: 4
-      MACHINE: ${{ matrix.machine }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          path: package
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: moi-meta/moi
-          ref: dbb496bc3ff004056c2c8f90c1fdab5ff9abb585 # moi 2.0.0-beta.1 resolver
-          path: sdk
-          persist-credentials: false
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ~/.moi/sdk
-          key: probe-v1-${{ matrix.os }}-${{ hashFiles('sdk/tools/packages.json', 'sdk/tools/cli/host.c') }}
-      - name: Prepare desktop tools
-        working-directory: sdk
-        run: |
-          command -v ninja || brew install ninja
-          ./moi setup --target macos
-          ./moi prepare --host-only
-          for dev in "$(xcode-select -p)" /Applications/Xcode_*.app/Contents/Developer; do
-            if DEVELOPER_DIR="$dev" xcrun -sdk macosx metal --version; then
-              echo "DEVELOPER_DIR=$dev" >> "$GITHUB_ENV"
-              break
-            fi
-          done
-      - name: Check channel semantics and delivery
-        working-directory: package
-        run: |
-          chez="$HOME/.moi/sdk/csv10.4.1/$MACHINE"
-          export SCHEMEHEAPDIRS="$chez/boot/$MACHINE"
-          "$chez/bin/$MACHINE/scheme" --libdirs src:../sdk/scheme --script tests/run.ss
-          "$chez/bin/$MACHINE/scheme" --libdirs src:../sdk/scheme --script tests/app.ss
-      - name: Build a release from the package ZIP and run it
-        working-directory: sdk
-        run: ./moi test --suite package-probe --source ../package
+  desktop:
+    uses: moi-meta/moi/.github/workflows/package-desktop.yml@bba55389b8042fcd04b20d21bb72e73b39adb944
+    with:
+      sdk: dbb496bc3ff004056c2c8f90c1fdab5ff9abb585
+      runners: ${{ github.event_name == 'push' && '["macos-15-intel"]' || inputs.runner == 'all' && '["macos-15","macos-15-intel"]' || format('["{0}"]', inputs.runner) }}

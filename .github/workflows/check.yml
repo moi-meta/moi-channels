@@ -1,0 +1,19 @@
+name: Package checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['src/**', 'native/**', 'assets/**', 'tests/**', 'tools/**', 'moi-*.json', 'LICENSE*', 'README.md', '.github/actions/host/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  check:
+    uses: moi-meta/moi/.github/workflows/package-check.yml@bba55389b8042fcd04b20d21bb72e73b39adb944

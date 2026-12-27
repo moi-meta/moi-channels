@@ -1,0 +1,13 @@
+name: channels desktop checks
+description: Exercise package-specific channels behavior in the shared desktop workflow.
+runs:
+  using: composite
+  steps:
+    - name: Check channel semantics and delivery
+      shell: bash
+      working-directory: package
+      run: |
+        chez="$HOME/.moi/sdk/csv10.4.1/$MACHINE"
+        export SCHEMEHEAPDIRS="$chez/boot/$MACHINE"
+        "$chez/bin/$MACHINE/scheme" --libdirs src:../sdk/scheme --script tests/run.ss
+        "$chez/bin/$MACHINE/scheme" --libdirs src:../sdk/scheme --script tests/app.ss
